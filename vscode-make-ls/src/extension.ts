@@ -1,6 +1,7 @@
+import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
-import { ExtensionContext, workspace } from "vscode";
+import { ExtensionContext, window, workspace } from "vscode";
 import {
   LanguageClient,
   LanguageClientOptions,
@@ -11,6 +12,9 @@ let client: LanguageClient | undefined;
 
 export function activate(context: ExtensionContext): void {
   const serverPath = getServerPath(context);
+  if (!serverPath) {
+    return;
+  }
 
   const serverOptions: ServerOptions = {
     run: { command: serverPath },
@@ -38,25 +42,22 @@ export function deactivate(): Thenable<void> | undefined {
   return client.stop();
 }
 
-function getServerPath(context: ExtensionContext): string {
-  // Check for a user-configured path first.
+function getServerPath(context: ExtensionContext): string | undefined {
+  // A configured path is passed to spawn as-is so PATH lookups still work.
   const config = workspace.getConfiguration("make-ls");
   const customPath = config.get<string>("serverPath");
   if (customPath) {
     return customPath;
   }
 
-  // Use the bundled binary.
-  const platform = os.platform();
-  const arch = os.arch();
-
-  let binaryName = "make-ls";
-  if (platform === "win32") {
-    binaryName = "make-ls.exe";
-  }
-
-  // The binary is at bin/make-ls relative to the extension root.
-  // Platform-specific extensions bundle exactly one binary.
+  // Platform-specific extensions bundle exactly one binary in bin/.
+  const binaryName = os.platform() === "win32" ? "make-ls.exe" : "make-ls";
   const bundled = path.join(context.extensionPath, "bin", binaryName);
+  if (!fs.existsSync(bundled)) {
+    window.showErrorMessage(
+      `make-ls: no bundled server for ${os.platform()}-${os.arch()}. Set "make-ls.serverPath" to a make-ls executable, then reload the window.`,
+    );
+    return undefined;
+  }
   return bundled;
 }

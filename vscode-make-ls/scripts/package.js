@@ -11,6 +11,8 @@ const targets = [
   { goos: "darwin", goarch: "arm64", vscodeTarget: "darwin-arm64" },
   { goos: "linux", goarch: "amd64", vscodeTarget: "linux-x64" },
   { goos: "linux", goarch: "arm64", vscodeTarget: "linux-arm64" },
+  { goos: "windows", goarch: "amd64", vscodeTarget: "win32-x64" },
+  { goos: "windows", goarch: "arm64", vscodeTarget: "win32-arm64" },
 ];
 
 function parseSemver(tag) {
@@ -91,7 +93,7 @@ for (const t of targets) {
   }
   fs.mkdirSync(BIN_DIR, { recursive: true });
 
-  const binaryName = "make-ls";
+  const binaryName = t.goos === "windows" ? "make-ls.exe" : "make-ls";
   const outPath = path.join(BIN_DIR, binaryName);
 
   // Cross-compile.

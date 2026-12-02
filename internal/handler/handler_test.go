@@ -658,13 +658,13 @@ func TestDefinitionForComputedIncludePath(t *testing.T) {
 	require.NoError(t, os.WriteFile(includePath, []byte("CC := gcc\n"), 0o644))
 
 	main := "srctree := " + dir + "\ninclude $(srctree)/scripts/Kbuild.include\n"
-	mainURI := lsp.DocumentURI("file://" + filepath.Join(dir, "Makefile"))
+	mainURI := uriForPath(filepath.Join(dir, "Makefile"))
 	require.NoError(t, harness.DidOpen(mainURI, "makefile", main))
 
 	locs, err := harness.Definition(mainURI, 1, 24)
 	require.NoError(t, err)
 	require.Len(t, locs, 1)
-	assert.Equal(t, lsp.DocumentURI("file://"+includePath), locs[0].URI)
+	assert.Equal(t, uriForPath(includePath), locs[0].URI)
 }
 
 func TestReferencesForTarget(t *testing.T) {

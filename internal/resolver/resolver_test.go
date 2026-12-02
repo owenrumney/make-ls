@@ -183,6 +183,20 @@ func TestResolveRejectsIncludeOutsideRoot(t *testing.T) {
 	assert.NotContains(t, mf.Sources, uriFor(outside))
 }
 
+func TestResolveRecordsMissingIncludeUnderSymlinkedDir(t *testing.T) {
+	target := t.TempDir()
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(target, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	main := "include common.mk\n"
+	mainPath := writeFile(t, link, "Makefile", main)
+
+	mf := Resolve(uriFor(mainPath), main, nil)
+
+	assert.Equal(t, []lsp.DocumentURI{uriFor(filepath.Join(link, "common.mk"))}, mf.UnresolvedIncludes)
+}
+
 func TestResolveRejectsOversizedInclude(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "large.mk"), make([]byte, maxIncludeSize+1), 0o600))

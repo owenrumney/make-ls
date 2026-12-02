@@ -140,6 +140,10 @@ func canonicalPath(path string) string {
 	if resolved, err := filepath.EvalSymlinks(path); err == nil {
 		return resolved
 	}
+	// A missing file sits in a real directory; resolve that so it matches the canonical roots.
+	if dir, err := filepath.EvalSymlinks(filepath.Dir(path)); err == nil {
+		return filepath.Join(dir, filepath.Base(path))
+	}
 	return filepath.Clean(path)
 }
 
